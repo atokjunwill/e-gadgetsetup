@@ -1,6 +1,17 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+
 export default function Footer() {
+  const [email, setEmail] = useState('')
+    const [subscribed, setSubscribed] = useState(false)
+
+    const handleSubscribe = (e) => {
+      e.preventDefault()
+      if (!email.trim()) return
+      setSubscribed(true)
+      setEmail('')
+    }
   return (
     <footer className="mt-16 bg-navy text-white">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 md:grid-cols-4">
@@ -9,7 +20,8 @@ export default function Footer() {
             E-Gadget<span className="text-cyan">Setup</span>
           </p>
           <p className="mt-3 text-sm text-white/70">
-            Technology meets innovation. Gadgets and accessories for your perfect setup.
+            Technology meets innovation. Gadgets and accessories for your
+            perfect setup.
           </p>
         </div>
 
@@ -34,15 +46,33 @@ export default function Footer() {
         <div>
           <h3 className="font-heading font-semibold">Newsletter</h3>
           <p className="mt-3 text-sm text-white/70">Get deals in your inbox.</p>
-          <div className="mt-3 flex overflow-hidden rounded-full bg-white">
-            <input
-              type="email"
-              placeholder="Your email"
-              aria-label="Email address"
-              className="w-full px-4 py-2 text-sm text-navy outline-none"
-            />
-            <button className="bg-cyan px-4 text-sm font-semibold text-navy">Join</button>
-          </div>
+
+          {subscribed ? (
+            <p className="mt-3 text-sm font-medium text-cyan">
+              Thanks for subscribing! ✓
+            </p>
+          ) : (
+            <form
+              onSubmit={handleSubscribe}
+              className="mt-3 flex overflow-hidden rounded-full bg-white"
+            >
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Your email"
+                aria-label="Email address"
+                className="w-full px-4 py-2 text-sm text-navy outline-none"
+              />
+              <button
+                type="submit"
+                className="bg-cyan px-4 text-sm font-semibold text-navy"
+              >
+                Join
+              </button>
+            </form>
+          )}
         </div>
       </div>
 

@@ -1,35 +1,11 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
+import usePageTitle from '../hooks/usePageTitle'
 
 export default function Cart() {
+  usePageTitle('Cart')
   const { cart, updateQty, removeFromCart, clearCart, cartTotal } = useStore()
-  const [ordered, setOrdered] = useState(false)
-
-  const handleCheckout = () => {
-    clearCart()
-    setOrdered(true)
-  }
-
-  if (ordered) {
-    return (
-      <div className="rounded-2xl bg-white p-12 text-center">
-        <h1 className="font-heading text-3xl font-bold">
-          Order <span className="text-cyan">Placed!</span>
-        </h1>
-        <p className="mt-2 text-muted">
-          This is a demo store, so no payment was taken. Thanks for testing!
-        </p>
-        <Link
-          to="/"
-          className="mt-6 inline-block rounded-full bg-cyan px-6 py-3 font-semibold text-navy hover:brightness-110"
-        >
-          Continue shopping
-        </Link>
-      </div>
-    )
-  }
 
   if (cart.length === 0) {
     return (
@@ -48,9 +24,18 @@ export default function Cart() {
 
   return (
     <>
-      <h1 className="mb-6 font-heading text-3xl font-bold">
-        Your <span className="text-cyan">Cart</span>
-      </h1>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="font-heading text-3xl font-bold">
+          Your <span className="text-cyan">Cart</span>
+        </h1>
+        <button
+          type="button"
+          onClick={clearCart}
+          className="text-sm font-medium text-muted underline hover:text-red-500"
+        >
+          Clear cart
+        </button>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Items */}
@@ -63,7 +48,11 @@ export default function Cart() {
               <img
                 src={item.image}
                 alt={item.name}
-                className="h-20 w-20 rounded-lg object-cover"
+                onError={(e) => {
+                  e.currentTarget.onerror = null
+                  e.currentTarget.src = '/images/placeholder.jpg'
+                }}
+                className="h-20 w-20 rounded-lg bg-cool object-cover"
               />
 
               <div className="flex-1">
@@ -79,6 +68,7 @@ export default function Cart() {
 
                 <div className="mt-2 flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => updateQty(item.id, -1)}
                     aria-label="Decrease quantity"
                     className="rounded-full border border-navy/20 p-1 hover:bg-cool"
@@ -87,13 +77,20 @@ export default function Cart() {
                   </button>
                   <span className="w-6 text-center font-medium">{item.qty}</span>
                   <button
+                    type="button"
                     onClick={() => updateQty(item.id, 1)}
+                    disabled={item.qty >= item.stock}
                     aria-label="Increase quantity"
-                    className="rounded-full border border-navy/20 p-1 hover:bg-cool"
+                    className="rounded-full border border-navy/20 p-1 hover:bg-cool disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Plus size={14} />
                   </button>
                 </div>
+                {item.qty >= item.stock && (
+                  <p className="mt-1 text-xs text-red-500">
+                    Max stock reached ({item.stock})
+                  </p>
+                )}
               </div>
 
               <div className="text-right">
@@ -101,6 +98,7 @@ export default function Cart() {
                   ₱{(item.price * item.qty).toLocaleString()}
                 </p>
                 <button
+                  type="button"
                   onClick={() => removeFromCart(item.id)}
                   aria-label="Remove item"
                   className="mt-2 text-muted hover:text-red-500"
@@ -127,12 +125,12 @@ export default function Cart() {
             <span>Total</span>
             <span>₱{cartTotal.toLocaleString()}</span>
           </div>
-          <button
-            onClick={handleCheckout}
-            className="mt-6 w-full rounded-lg bg-cyan py-3 font-semibold text-navy hover:brightness-110"
+          <Link
+            to="/checkout"
+            className="mt-6 block w-full rounded-lg bg-cyan py-3 text-center font-semibold text-navy hover:brightness-110"
           >
-            Checkout
-          </button>
+            Proceed to Checkout
+          </Link>
         </aside>
       </div>
     </>

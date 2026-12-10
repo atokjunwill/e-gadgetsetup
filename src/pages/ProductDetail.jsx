@@ -1,13 +1,23 @@
+import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Heart, Star } from 'lucide-react'
+import { ArrowLeft, Heart, Star, Minus, Plus } from 'lucide-react'
 import { products } from '../data/products'
 import { useStore } from '../context/StoreContext'
-import ProductCard from '../components/ProductCard' 
+import ProductCard from '../components/ProductCard'
+import usePageTitle from '../hooks/usePageTitle'  
 
+// The key makes the page reset (qty, "Added" state) when you open another product
 export default function ProductDetail() {
   const { id } = useParams()
+  return <ProductDetailContent key={id} id={id} />
+}
+
+function ProductDetailContent({ id }) {
   const product = products.find((p) => p.id === Number(id))
+  usePageTitle(product?.name)       
   const { addToCart, toggleWishlist, isWishlisted } = useStore()
+  const [qty, setQty] = useState(1)
+  const [added, setAdded] = useState(false)
 
   if (!product) {
     return (
@@ -20,12 +30,19 @@ export default function ProductDetail() {
     )
   }
 
-  const { name, category, price, oldPrice, rating, reviews, image } = product
+  const { name, category, brand, price, oldPrice, rating, reviews, image, stock, description } = product
   const onSale = oldPrice !== null
+  const inStock = stock > 0
   const wished = isWishlisted(product.id)
   const related = products
     .filter((p) => p.category === category && p.id !== product.id)
     .slice(0, 4)
+
+  const handleAdd = () => {
+    addToCart(product, qty)
+    setAdded(true)
+    setTimeout(() => setAdded(false), 1500)
+  }
 
   return (
     <>
@@ -40,7 +57,11 @@ export default function ProductDetail() {
         <img
           src={image}
           alt={name}
-          className="aspect-square w-full rounded-xl object-cover"
+          onError={(e) => {
+            e.currentTarget.onerror = null
+            e.currentTarget.src = '/images/placeholder.jpg'
+          }}
+          className="aspect-square w-full rounded-xl bg-cool object-cover"
         />
 
         <div>
@@ -48,6 +69,7 @@ export default function ProductDetail() {
             {category}
           </p>
           <h1 className="mt-1 font-heading text-3xl font-bold">{name}</h1>
+          <p className="mt-1 text-sm text-muted">Brand: {brand}</p>
 
           <div className="mt-2 flex items-center gap-1 text-sm text-muted">
             <Star size={16} className="fill-cyan text-cyan" />
@@ -63,19 +85,49 @@ export default function ProductDetail() {
             )}
           </div>
 
-          <p className="mt-4 text-muted">
-            {product.description ??
-              'Quality gadget built for your everyday setup. Official warranty and fast delivery included.'}
+          <p className={`mt-3 text-sm font-medium ${inStock ? 'text-green-600' : 'text-red-500'}`}>
+            {inStock ? `In stock (${stock} left)` : 'Out of stock'}
           </p>
 
-          <div className="mt-8 flex gap-3">
+          <p className="mt-4 text-muted">{description}</p>
+
+          {/* Quantity selector */}
+          {inStock && (
+            <div className="mt-6 flex items-center gap-3">
+              <span className="text-sm font-medium">Quantity</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  aria-label="Decrease quantity"
+                  className="rounded-full border border-navy/20 p-1 hover:bg-cool"
+                >
+                  <Minus size={16} />
+                </button>
+                <span className="w-8 text-center font-medium">{qty}</span>
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.min(stock, q + 1))}
+                  aria-label="Increase quantity"
+                  className="rounded-full border border-navy/20 p-1 hover:bg-cool"
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-6 flex gap-3">
             <button
-              onClick={() => addToCart(product)}
-              className="flex-1 rounded-lg bg-cyan py-3 font-semibold text-navy hover:brightness-110"
+              type="button"
+              onClick={handleAdd}
+              disabled={!inStock}
+              className="flex-1 rounded-lg bg-cyan py-3 font-semibold text-navy hover:brightness-110 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500"
             >
-              Add to Cart
+              {!inStock ? 'Out of Stock' : added ? 'Added ✓' : 'Add to Cart'}
             </button>
             <button
+              type="button"
               onClick={() => toggleWishlist(product.id)}
               aria-label="Toggle wishlist"
               className="rounded-lg border border-navy/20 px-4 hover:bg-cool"

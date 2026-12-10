@@ -1,6 +1,14 @@
 import {
-  Smartphone, Laptop, Watch, Headphones, Speaker,
-  Gamepad2, Camera, BatteryCharging, Tablet, Home,
+  Smartphone,
+  Laptop,
+  Watch,
+  Headphones,
+  Speaker,
+  Gamepad2,
+  Camera,
+  BatteryCharging,
+  Tablet,
+  Home,
 } from 'lucide-react'
 
 export const categories = [

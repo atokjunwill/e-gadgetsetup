@@ -1,10 +1,11 @@
 import { ArrowRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 export default function HeroBanner() {
   return (
     <section className="relative overflow-hidden rounded-2xl bg-navy">
       <img
-        src="/images/hero/hero-01.png"
+        src="/src/public/images/hero/hero-01.png"
         alt="Modern gadget desk setup"
         className="absolute inset-0 h-full w-full object-cover opacity-50"
       />
@@ -19,12 +20,13 @@ export default function HeroBanner() {
         <p className="mt-4 max-w-md text-white/80">
           Explore the latest gadgets and accessories for your perfect setup.
         </p>
-        <a
-          href="#deals"
+        <Link
+          to="/"
+          onClick={() => document.getElementById('deals')?.scrollIntoView({ behavior: 'smooth' })}
           className="mt-8 inline-flex items-center gap-2 rounded-full bg-cyan px-6 py-3 font-semibold text-navy hover:brightness-110"
         >
           Shop Now <ArrowRight size={18} />
-        </a>
+        </Link>
       </div>
     </section>
   )

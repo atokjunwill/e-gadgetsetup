@@ -10,7 +10,7 @@ export default function ProductRow({ title, accent, products, id }) {
   }
 
   return (
-    <section id={id} className="mt-12">
+    <section id={id} className="mt-12 scroll-mt-4">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="font-heading text-2xl font-bold">
           {title} <span className="text-cyan">{accent}</span>
@@ -34,13 +34,10 @@ export default function ProductRow({ title, accent, products, id }) {
         </div>
       </div>
 
-      <div
-        ref={rowRef}
-        className="no-scrollbar flex gap-4 overflow-x-auto pb-2"
-      >
+      <div ref={rowRef} className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
         {products.map((product) => (
-          <div key={product.id} className="w-52 shrink-0 md:w-60">
-            <ProductCard product={product} />
+          <div key={product.id} className="flex w-52 shrink-0 md:w-60">
+           <ProductCard product={product} />
           </div>
         ))}
       </div>
