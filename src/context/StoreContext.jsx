@@ -14,6 +14,7 @@ function loadSaved(key) {
 export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => loadSaved('cart'))
   const [wishlist, setWishlist] = useState(() => loadSaved('wishlist'))
+  const [orders, setOrders] = useState(() => loadSaved('orders'))
 
   useEffect(() => {
     localStorage.setItem('cart', JSON.stringify(cart))
@@ -23,6 +24,11 @@ export function StoreProvider({ children }) {
     localStorage.setItem('wishlist', JSON.stringify(wishlist))
   }, [wishlist])
 
+  useEffect(() => {
+    localStorage.setItem('orders', JSON.stringify(orders))
+  }, [orders])
+
+  // Add a product (default 1), never going above its stock
   const addToCart = (product, qty = 1) => {
     const max = product.stock ?? Infinity
     setCart((prev) => {
@@ -44,6 +50,7 @@ export function StoreProvider({ children }) {
     )
   }
 
+  // Change quantity by +1 / -1, capped at stock, removed when it reaches 0
   const updateQty = (id, delta) => {
     const max = products.find((p) => p.id === id)?.stock ?? Infinity
     setCart((prev) =>
@@ -56,12 +63,15 @@ export function StoreProvider({ children }) {
         .filter((item) => item.qty > 0)
     )
   }
-  
+
   const removeFromCart = (id) => {
     setCart((prev) => prev.filter((item) => item.id !== id))
   }
 
   const clearCart = () => setCart([])
+
+  // Save a placed order (newest first)
+  const addOrder = (order) => setOrders((prev) => [order, ...prev])
 
   const isWishlisted = (id) => wishlist.includes(id)
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0)
@@ -72,6 +82,7 @@ export function StoreProvider({ children }) {
       value={{
         cart,
         wishlist,
+        orders,
         addToCart,
         toggleWishlist,
         isWishlisted,
@@ -80,6 +91,7 @@ export function StoreProvider({ children }) {
         removeFromCart,
         clearCart,
         cartTotal,
+        addOrder,
       }}
     >
       {children}

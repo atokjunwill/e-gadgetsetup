@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Search, Heart, ShoppingCart, Menu, X } from 'lucide-react'
+import { Search, Heart, ShoppingCart, Menu, X, Package } from 'lucide-react'
 import { categories } from '../data/categories'
 import { useStore } from '../context/StoreContext'
 
@@ -58,6 +58,12 @@ export default function Navbar() {
 
         {/* Icons */}
         <div className="flex items-center gap-4">
+
+            <Link to="/orders" aria-label="My orders">
+              <Package />
+              <span className="hidden text-sm md:inline">Orders</span>
+            </Link>
+
           <Link to="/wishlist" aria-label="Wishlist" className="relative">
             <Heart />
             {wishlist.length > 0 && (

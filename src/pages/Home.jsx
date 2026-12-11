@@ -17,6 +17,10 @@ export default function Home() {
   const isFiltering = Boolean(selectedCategory || searchTerm)
 
   const [sortBy, setSortBy] = useState('default')
+  const [brand, setBrand] = useState('')
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [inStockOnly, setInStockOnly] = useState(false)
 
   const setSelectedCategory = (name) => {
     setSearchParams(name ? { category: name } : {})
@@ -25,12 +29,34 @@ export default function Home() {
   const deals = products.filter((p) => p.oldPrice !== null)
   const newArrivals = products.filter((p) => p.isNew)
 
-  const filtered = products.filter(
+  // Products matching the category and search text
+  const base = products.filter(
     (p) =>
       (!selectedCategory || p.category === selectedCategory) &&
       (!searchTerm ||
         `${p.name} ${p.category}`.toLowerCase().includes(searchTerm))
   )
+
+  // Brands available inside this result set
+  const brands = [...new Set(base.map((p) => p.brand))].sort()
+  const activeBrand = brands.includes(brand) ? brand : ''
+
+  // Apply the extra filters
+  const filtered = base.filter(
+    (p) =>
+      (!activeBrand || p.brand === activeBrand) &&
+      (minPrice === '' || p.price >= Number(minPrice)) &&
+      (maxPrice === '' || p.price <= Number(maxPrice)) &&
+      (!inStockOnly || p.stock > 0)
+  )
+
+  const clearAll = () => {
+    setSearchParams({})
+    setBrand('')
+    setMinPrice('')
+    setMaxPrice('')
+    setInStockOnly(false)
+  }
 
   const sorted = [...filtered].sort((a, b) => {
     if (sortBy === 'price-asc') return a.price - b.price
@@ -72,12 +98,59 @@ export default function Home() {
               </select>
               <button
                 type="button"
-                onClick={() => setSearchParams({})}
+                onClick={clearAll}
                 className="text-sm font-medium text-muted underline hover:text-navy"
               >
                 Clear filter
               </button>
             </div>
+          </div>
+
+          <div className="mb-6 flex flex-wrap items-end gap-4 rounded-xl bg-white p-4 shadow-sm">
+            <label className="text-sm">
+              <span className="block font-medium">Brand</span>
+              <select
+                value={activeBrand}
+                onChange={(e) => setBrand(e.target.value)}
+                className="mt-1 rounded-lg border border-navy/20 px-3 py-2"
+              >
+                <option value="">All brands</option>
+                {brands.map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="text-sm">
+              <span className="block font-medium">Min price (₱)</span>
+              <input
+                type="number"
+                min="0"
+                value={minPrice}
+                onChange={(e) => setMinPrice(e.target.value)}
+                className="mt-1 w-28 rounded-lg border border-navy/20 px-3 py-2"
+              />
+            </label>
+
+            <label className="text-sm">
+              <span className="block font-medium">Max price (₱)</span>
+              <input
+                type="number"
+                min="0"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                className="mt-1 w-28 rounded-lg border border-navy/20 px-3 py-2"
+              />
+            </label>
+
+            <label className="flex items-center gap-2 pb-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={inStockOnly}
+                onChange={(e) => setInStockOnly(e.target.checked)}
+              />
+              In stock only
+            </label>
           </div>
 
           {filtered.length === 0 ? (

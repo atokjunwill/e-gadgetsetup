@@ -37,9 +37,9 @@ export default function Footer() {
         <div>
           <h3 className="font-heading font-semibold">Help</h3>
           <ul className="mt-3 space-y-2 text-sm text-white/70">
-            <li>Shipping info</li>
-            <li>Returns</li>
-            <li>Contact us</li>
+            <li><Link to="/help/shipping" className="hover:text-cyan">Shipping info</Link></li>
+            <li><Link to="/help/returns" className="hover:text-cyan">Returns</Link></li>
+            <li><Link to="/help/contact" className="hover:text-cyan">Contact us</Link></li>
           </ul>
         </div>
 
