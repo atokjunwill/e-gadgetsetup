@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Heart, Star, Minus, Plus } from 'lucide-react'
 import { products } from '../data/products'
 import { useStore } from '../context/StoreContext'
+import { useToast } from '../context/ToastContext'
 import ProductCard from '../components/ProductCard'
-import usePageTitle from '../hooks/usePageTitle'  
+import usePageTitle from '../hooks/usePageTitle'
 
-// The key makes the page reset (qty, "Added" state) when you open another product
+// The key resets qty, "Added" and the gallery when you open another product
 export default function ProductDetail() {
   const { id } = useParams()
   return <ProductDetailContent key={id} id={id} />
@@ -14,10 +15,26 @@ export default function ProductDetail() {
 
 function ProductDetailContent({ id }) {
   const product = products.find((p) => p.id === Number(id))
-  usePageTitle(product?.name)       
+  usePageTitle(product?.name)
+
   const { addToCart, toggleWishlist, isWishlisted } = useStore()
+  const { showToast } = useToast()
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
+  const [activeImg, setActiveImg] = useState(0)
+  const gallery = product?.images ?? [product?.image]
+
+  // Save to "recently viewed"
+  useEffect(() => {
+    if (!product) return
+    try {
+      const saved = JSON.parse(localStorage.getItem('recent')) ?? []
+      const next = [product.id, ...saved.filter((x) => x !== product.id)].slice(0, 8)
+      localStorage.setItem('recent', JSON.stringify(next))
+    } catch {
+      // storage unavailable, ignore
+    }
+  }, [product])
 
   if (!product) {
     return (
@@ -30,7 +47,7 @@ function ProductDetailContent({ id }) {
     )
   }
 
-  const { name, category, brand, price, oldPrice, rating, reviews, image, stock, description } = product
+  const { name, category, brand, price, oldPrice, rating, reviews, stock, description } = product
   const onSale = oldPrice !== null
   const inStock = stock > 0
   const wished = isWishlisted(product.id)
@@ -40,8 +57,14 @@ function ProductDetailContent({ id }) {
 
   const handleAdd = () => {
     addToCart(product, qty)
+    showToast(`${name} added to cart`)
     setAdded(true)
     setTimeout(() => setAdded(false), 1500)
+  }
+
+  const handleWishlist = () => {
+    toggleWishlist(product.id)
+    showToast(wished ? 'Removed from wishlist' : 'Saved to wishlist')
   }
 
   return (
@@ -54,16 +77,46 @@ function ProductDetailContent({ id }) {
       </Link>
 
       <div className="grid gap-8 rounded-2xl bg-white p-6 md:grid-cols-2">
-        <img
-          src={image}
-          alt={name}
-          onError={(e) => {
-            e.currentTarget.onerror = null
-            e.currentTarget.src = '/images/placeholder.jpg'
-          }}
-          className="aspect-square w-full rounded-xl bg-cool object-cover"
-        />
+        {/* Gallery */}
+        <div>
+          <img
+            src={gallery[activeImg]}
+            alt={name}
+            onError={(e) => {
+              e.currentTarget.onerror = null
+              e.currentTarget.src = '/images/placeholder.jpg'
+            }}
+            className="aspect-square w-full rounded-xl bg-cool object-cover"
+          />
 
+          {gallery.length > 1 && (
+            <div className="mt-3 flex gap-2">
+              {gallery.map((src, i) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => setActiveImg(i)}
+                  aria-label={`Show image ${i + 1}`}
+                  className={`h-16 w-16 overflow-hidden rounded-lg border-2 ${
+                    i === activeImg ? 'border-cyan' : 'border-transparent'
+                  }`}
+                >
+                  <img
+                    src={src}
+                    alt=""
+                    onError={(e) => {
+                      e.currentTarget.onerror = null
+                      e.currentTarget.src = '/images/placeholder.jpg'
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Info */}
         <div>
           <p className="text-sm font-semibold uppercase tracking-widest text-cyan">
             {category}
@@ -91,7 +144,6 @@ function ProductDetailContent({ id }) {
 
           <p className="mt-4 text-muted">{description}</p>
 
-          {/* Quantity selector */}
           {inStock && (
             <div className="mt-6 flex items-center gap-3">
               <span className="text-sm font-medium">Quantity</span>
@@ -128,7 +180,7 @@ function ProductDetailContent({ id }) {
             </button>
             <button
               type="button"
-              onClick={() => toggleWishlist(product.id)}
+              onClick={handleWishlist}
               aria-label="Toggle wishlist"
               className="rounded-lg border border-navy/20 px-4 hover:bg-cool"
             >

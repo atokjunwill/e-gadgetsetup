@@ -17,6 +17,18 @@ export default function Home() {
   const isFiltering = Boolean(selectedCategory || searchTerm)
 
   const [sortBy, setSortBy] = useState('default')
+
+  const [recentIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('recent')) ?? []
+    } catch {
+      return []
+    }
+  })
+  const recent = recentIds
+    .map((id) => products.find((p) => p.id === id))
+    .filter(Boolean)
+
   const [brand, setBrand] = useState('')
   const [minPrice, setMinPrice] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
@@ -169,6 +181,10 @@ export default function Home() {
         <>
           <ProductRow id="deals" title="Today's Best" accent="Deals" products={deals} />
           <ProductRow title="New" accent="Arrivals" products={newArrivals} />
+         
+          {recent.length > 0 && (
+            <ProductRow title="Recently" accent="Viewed" products={recent} />
+          )}
         </>
       )}
     </>

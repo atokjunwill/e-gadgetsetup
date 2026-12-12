@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart, Star } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
+import { useToast } from '../context/ToastContext'
 
 export default function ProductCard({ product }) {
   const { name, price, oldPrice, rating, reviews, image, stock } = product
@@ -9,11 +10,13 @@ export default function ProductCard({ product }) {
   const inStock = stock > 0
 
   const { addToCart, toggleWishlist, isWishlisted } = useStore()
+  const { showToast } = useToast()
   const wished = isWishlisted(product.id)
   const [added, setAdded] = useState(false)
 
   const handleAdd = () => {
     addToCart(product)
+    showToast(`${name} added to cart`)
     setAdded(true)
     setTimeout(() => setAdded(false), 1200)
   }

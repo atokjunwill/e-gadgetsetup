@@ -4,12 +4,15 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import { StoreProvider } from './context/StoreContext'
+import { ToastProvider } from './context/ToastContext'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <StoreProvider>
-        <App />
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </StoreProvider>
     </BrowserRouter>
   </StrictMode>,
