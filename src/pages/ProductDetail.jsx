@@ -6,6 +6,7 @@ import { useStore } from '../context/StoreContext'
 import { useToast } from '../context/ToastContext'
 import ProductCard from '../components/ProductCard'
 import usePageTitle from '../hooks/usePageTitle'
+import Reviews from '../components/Reviews'
 
 // The key resets qty, "Added" and the gallery when you open another product
 export default function ProductDetail() {
@@ -189,6 +190,8 @@ function ProductDetailContent({ id }) {
           </div>
         </div>
       </div>
+
+      <Reviews productId={product.id} />
 
       {related.length > 0 && (
         <section className="mt-12">
