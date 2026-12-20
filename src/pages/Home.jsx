@@ -5,11 +5,14 @@ import FeatureStrip from '../components/FeatureStrip'
 import CategoryGrid from '../components/CategoryGrid'
 import ProductRow from '../components/ProductRow'
 import ProductCard from '../components/ProductCard'
-import { products } from '../data/products'
+import ProductSkeleton from '../components/ProductSkeleton'
+import { useProducts } from '../context/ProductsContext'
 import usePageTitle from '../hooks/usePageTitle'
 
 export default function Home() {
   usePageTitle('')
+
+  const { products, loading, error } = useProducts()
 
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedCategory = searchParams.get('category')
@@ -17,7 +20,12 @@ export default function Home() {
   const isFiltering = Boolean(selectedCategory || searchTerm)
 
   const [sortBy, setSortBy] = useState('default')
+  const [brand, setBrand] = useState('')
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [inStockOnly, setInStockOnly] = useState(false)
 
+  // Recently viewed ids, read once when the page loads
   const [recentIds] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('recent')) ?? []
@@ -28,11 +36,6 @@ export default function Home() {
   const recent = recentIds
     .map((id) => products.find((p) => p.id === id))
     .filter(Boolean)
-
-  const [brand, setBrand] = useState('')
-  const [minPrice, setMinPrice] = useState('')
-  const [maxPrice, setMaxPrice] = useState('')
-  const [inStockOnly, setInStockOnly] = useState(false)
 
   const setSelectedCategory = (name) => {
     setSearchParams(name ? { category: name } : {})
@@ -62,6 +65,13 @@ export default function Home() {
       (!inStockOnly || p.stock > 0)
   )
 
+  const sorted = [...filtered].sort((a, b) => {
+    if (sortBy === 'price-asc') return a.price - b.price
+    if (sortBy === 'price-desc') return b.price - a.price
+    if (sortBy === 'rating') return b.rating - a.rating
+    return 0
+  })
+
   const clearAll = () => {
     setSearchParams({})
     setBrand('')
@@ -69,13 +79,6 @@ export default function Home() {
     setMaxPrice('')
     setInStockOnly(false)
   }
-
-  const sorted = [...filtered].sort((a, b) => {
-    if (sortBy === 'price-asc') return a.price - b.price
-    if (sortBy === 'price-desc') return b.price - a.price
-    if (sortBy === 'rating') return b.rating - a.rating
-    return 0
-  })
 
   const heading =
     selectedCategory && searchTerm
@@ -88,7 +91,17 @@ export default function Home() {
       <FeatureStrip />
       <CategoryGrid selected={selectedCategory} onSelect={setSelectedCategory} />
 
-      {isFiltering ? (
+      {loading ? (
+        <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {[1, 2, 3, 4].map((n) => (
+            <ProductSkeleton key={n} />
+          ))}
+        </div>
+      ) : error ? (
+        <p className="mt-12 rounded-xl bg-white p-8 text-center text-red-500">
+          {error}
+        </p>
+      ) : isFiltering ? (
         <section className="mt-12">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-heading text-2xl font-bold">
@@ -118,6 +131,7 @@ export default function Home() {
             </div>
           </div>
 
+          {/* Filter bar */}
           <div className="mb-6 flex flex-wrap items-end gap-4 rounded-xl bg-white p-4 shadow-sm">
             <label className="text-sm">
               <span className="block font-medium">Brand</span>
@@ -181,7 +195,6 @@ export default function Home() {
         <>
           <ProductRow id="deals" title="Today's Best" accent="Deals" products={deals} />
           <ProductRow title="New" accent="Arrivals" products={newArrivals} />
-         
           {recent.length > 0 && (
             <ProductRow title="Recently" accent="Viewed" products={recent} />
           )}

@@ -5,7 +5,18 @@ import usePageTitle from '../hooks/usePageTitle'
 
 export default function Cart() {
   usePageTitle('Cart')
-  const { cart, updateQty, removeFromCart, clearCart, cartTotal } = useStore()
+  const {
+    cart,
+    updateQty,
+    removeFromCart,
+    clearCart,
+    selectedCart,
+    selectedCount,
+    selectedTotal,
+    isSelected,
+    toggleSelect,
+    setAllSelected,
+  } = useStore()
 
   if (cart.length === 0) {
     return (
@@ -21,6 +32,9 @@ export default function Cart() {
       </div>
     )
   }
+
+  const allSelected = selectedCart.length === cart.length
+  const someSelected = selectedCart.length > 0 && !allSelected
 
   return (
     <>
@@ -40,19 +54,43 @@ export default function Cart() {
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Items */}
         <div className="space-y-4 lg:col-span-2">
+          {/* Select all */}
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-white p-4 shadow-sm">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              ref={(el) => {
+                if (el) el.indeterminate = someSelected
+              }}
+              onChange={(e) => setAllSelected(e.target.checked)}
+              className="h-5 w-5 cursor-pointer accent-cyan"
+            />
+            <span className="font-medium">
+              Select all ({selectedCart.length} of {cart.length} products)
+            </span>
+          </label>
+
           {cart.map((item) => (
             <div
               key={item.id}
               className="flex items-center gap-4 rounded-xl bg-white p-4 shadow-sm"
             >
+              <input
+                type="checkbox"
+                checked={isSelected(item.id)}
+                onChange={() => toggleSelect(item.id)}
+                aria-label={`Select ${item.name}`}
+                className="h-5 w-5 shrink-0 cursor-pointer accent-cyan"
+              />
+
               <img
-                src={item.image}
+                src={item.image || '/images/placeholder.jpg'}
                 alt={item.name}
                 onError={(e) => {
                   e.currentTarget.onerror = null
                   e.currentTarget.src = '/images/placeholder.jpg'
                 }}
-                className="h-20 w-20 rounded-lg bg-cool object-cover"
+                className="h-20 w-20 shrink-0 rounded-lg bg-cool object-cover"
               />
 
               <div className="flex-1">
@@ -110,12 +148,14 @@ export default function Cart() {
           ))}
         </div>
 
-        {/* Summary */}
+        {/* Summary (selected items only) */}
         <aside className="h-fit rounded-xl bg-white p-6 shadow-sm">
           <h2 className="font-heading text-xl font-bold">Order Summary</h2>
           <div className="mt-4 flex justify-between text-muted">
-            <span>Subtotal</span>
-            <span>₱{cartTotal.toLocaleString()}</span>
+            <span>
+              Subtotal ({selectedCount} {selectedCount === 1 ? 'item' : 'items'})
+            </span>
+            <span>₱{selectedTotal.toLocaleString()}</span>
           </div>
           <div className="mt-2 flex justify-between text-muted">
             <span>Shipping</span>
@@ -123,14 +163,30 @@ export default function Cart() {
           </div>
           <div className="mt-4 flex justify-between border-t border-navy/10 pt-4 text-lg font-semibold">
             <span>Total</span>
-            <span>₱{cartTotal.toLocaleString()}</span>
+            <span>₱{selectedTotal.toLocaleString()}</span>
           </div>
-          <Link
-            to="/checkout"
-            className="mt-6 block w-full rounded-lg bg-cyan py-3 text-center font-semibold text-navy hover:brightness-110"
-          >
-            Proceed to Checkout
-          </Link>
+
+          {selectedCart.length > 0 ? (
+            <Link
+              to="/checkout"
+              className="mt-6 block w-full rounded-lg bg-cyan py-3 text-center font-semibold text-navy hover:brightness-110"
+            >
+              Checkout ({selectedCount})
+            </Link>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled
+                className="mt-6 block w-full cursor-not-allowed rounded-lg bg-gray-300 py-3 text-center font-semibold text-gray-500"
+              >
+                Checkout
+              </button>
+              <p className="mt-2 text-center text-xs text-muted">
+                Select at least one item to check out.
+              </p>
+            </>
+          )}
         </aside>
       </div>
     </>

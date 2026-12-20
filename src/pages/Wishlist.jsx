@@ -1,13 +1,19 @@
 import { Link } from 'react-router-dom'
 import { Heart } from 'lucide-react'
-import { products } from '../data/products'
+import { useProducts } from '../context/ProductsContext'
 import { useStore } from '../context/StoreContext'
 import ProductCard from '../components/ProductCard'
-import usePageTitle from '../hooks/usePageTitle'  
+import usePageTitle from '../hooks/usePageTitle'
 
 export default function Wishlist() {
-  usePageTitle('Wishlist')  
+  usePageTitle('Wishlist')
+  const { products, loading } = useProducts()
   const { wishlist } = useStore()
+
+  if (loading) {
+    return <p className="text-muted">Loading...</p>
+  }
+
   const saved = products.filter((p) => wishlist.includes(p.id))
 
   if (saved.length === 0) {

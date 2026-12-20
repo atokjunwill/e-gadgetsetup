@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabaseClient'
 import { useStore } from '../context/StoreContext'
+import { useAuth } from '../context/AuthContext'
+import { useProducts } from '../context/ProductsContext'
 import usePageTitle from '../hooks/usePageTitle'
 
 const paymentOptions = [
@@ -10,7 +13,9 @@ const paymentOptions = [
 
 export default function Checkout() {
   usePageTitle('Checkout')
-  const { cart, cartTotal, clearCart } = useStore()
+  const { cart, selectedCart, selectedTotal, removeItems, addOrder } = useStore()
+  const { user, authLoading } = useAuth()
+  const { refresh } = useProducts()
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
@@ -20,6 +25,8 @@ export default function Checkout() {
     payment: 'COD',
   })
   const [errors, setErrors] = useState({})
+  const [submitError, setSubmitError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -40,22 +47,46 @@ export default function Checkout() {
     return found
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setSubmitError('')
+
     const found = validate()
     setErrors(found)
     if (Object.keys(found).length > 0) return
 
-    const order = {
-      number: `EGS-${Date.now().toString().slice(-6)}`,
-      date: new Date().toLocaleString('en-PH'),
-      customer: form,
-      items: cart,
-      total: cartTotal,
+    const orderedIds = selectedCart.map((item) => item.id)
+
+    setBusy(true)
+    const { data, error } = await supabase.rpc('place_order', {
+      p_customer: form,
+      p_items: selectedCart.map(({ id, qty }) => ({ id, qty })),
+    })
+    setBusy(false)
+
+    if (error) {
+      setSubmitError(error.message)
+      refresh() // show the latest stock
+      return
     }
 
+    const order = {
+      number: data.number,
+      date: new Date(data.created_at).toLocaleString('en-PH'),
+      customer: form,
+      items: data.items,
+      total: data.total,
+      status: 'pending',
+    }
+
+    addOrder(order)
     navigate('/order-success', { state: { order } })
-    clearCart()
+    removeItems(orderedIds) // only the items that were ordered leave the cart
+    refresh() // stock has gone down
+  }
+
+  if (authLoading) {
+    return <p className="text-muted">Loading...</p>
   }
 
   if (cart.length === 0) {
@@ -68,6 +99,40 @@ export default function Checkout() {
           className="mt-6 inline-block rounded-full bg-cyan px-6 py-3 font-semibold text-navy hover:brightness-110"
         >
           Browse products
+        </Link>
+      </div>
+    )
+  }
+
+  if (selectedCart.length === 0) {
+    return (
+      <div className="rounded-2xl bg-white p-12 text-center">
+        <h1 className="font-heading text-2xl font-bold">No items selected</h1>
+        <p className="mt-2 text-muted">
+          Go back to your cart and tick the items you want to buy.
+        </p>
+        <Link
+          to="/cart"
+          className="mt-6 inline-block rounded-full bg-cyan px-6 py-3 font-semibold text-navy hover:brightness-110"
+        >
+          Back to cart
+        </Link>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return (
+      <div className="rounded-2xl bg-white p-12 text-center">
+        <h1 className="font-heading text-2xl font-bold">Log in to check out</h1>
+        <p className="mt-2 text-muted">
+          Your cart is saved and will be waiting for you after you log in.
+        </p>
+        <Link
+          to="/login"
+          className="mt-6 inline-block rounded-full bg-cyan px-6 py-3 font-semibold text-navy hover:brightness-110"
+        >
+          Log in or sign up
         </Link>
       </div>
     )
@@ -148,19 +213,26 @@ export default function Checkout() {
             </div>
           </fieldset>
 
+          {submitError && (
+            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+              {submitError}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="w-full rounded-lg bg-cyan py-3 font-semibold text-navy hover:brightness-110"
+            disabled={busy}
+            className="w-full rounded-lg bg-cyan py-3 font-semibold text-navy hover:brightness-110 disabled:opacity-60"
           >
-            Place Order · ₱{cartTotal.toLocaleString()}
+            {busy ? 'Placing order...' : `Place Order · ₱${selectedTotal.toLocaleString()}`}
           </button>
         </form>
 
-        {/* Summary */}
+        {/* Summary (selected items only) */}
         <aside className="h-fit rounded-xl bg-white p-6 shadow-sm">
           <h2 className="font-heading text-xl font-bold">Your order</h2>
           <ul className="mt-4 space-y-2 text-sm">
-            {cart.map((item) => (
+            {selectedCart.map((item) => (
               <li key={item.id} className="flex justify-between gap-2">
                 <span className="text-muted">{item.name} × {item.qty}</span>
                 <span>₱{(item.price * item.qty).toLocaleString()}</span>
@@ -169,8 +241,14 @@ export default function Checkout() {
           </ul>
           <div className="mt-4 flex justify-between border-t border-navy/10 pt-4 text-lg font-semibold">
             <span>Total</span>
-            <span>₱{cartTotal.toLocaleString()}</span>
+            <span>₱{selectedTotal.toLocaleString()}</span>
           </div>
+          <Link
+            to="/cart"
+            className="mt-4 block text-center text-sm text-muted underline hover:text-navy"
+          >
+            Edit selection
+          </Link>
         </aside>
       </div>
     </>

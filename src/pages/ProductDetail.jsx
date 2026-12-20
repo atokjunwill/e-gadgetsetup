@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Heart, Star, Minus, Plus } from 'lucide-react'
-import { products } from '../data/products'
+import { useProducts } from '../context/ProductsContext'
 import { useStore } from '../context/StoreContext'
 import { useToast } from '../context/ToastContext'
 import ProductCard from '../components/ProductCard'
-import usePageTitle from '../hooks/usePageTitle'
 import Reviews from '../components/Reviews'
+import usePageTitle from '../hooks/usePageTitle'
 
 // The key resets qty, "Added" and the gallery when you open another product
 export default function ProductDetail() {
@@ -15,6 +15,7 @@ export default function ProductDetail() {
 }
 
 function ProductDetailContent({ id }) {
+  const { products, loading } = useProducts()
   const product = products.find((p) => p.id === Number(id))
   usePageTitle(product?.name)
 
@@ -36,6 +37,11 @@ function ProductDetailContent({ id }) {
       // storage unavailable, ignore
     }
   }, [product])
+
+  // Wait for the database before deciding the product is missing
+  if (loading) {
+    return <p className="text-muted">Loading...</p>
+  }
 
   if (!product) {
     return (

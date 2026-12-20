@@ -43,7 +43,7 @@ export default function ProductCard({ product }) {
       {/* Image */}
       <Link to={`/product/${product.id}`}>
         <img
-          src={image}
+          src={image || '/images/placeholder.jpg'}
           alt={name}
           loading="lazy"
           onError={(e) => {
