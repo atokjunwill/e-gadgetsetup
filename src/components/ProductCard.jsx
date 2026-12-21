@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Heart, Star } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Heart, Star, ShoppingCart, Check } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
 import { useToast } from '../context/ToastContext'
 
@@ -11,6 +11,7 @@ export default function ProductCard({ product }) {
 
   const { addToCart, toggleWishlist, isWishlisted } = useStore()
   const { showToast } = useToast()
+  const navigate = useNavigate()
   const wished = isWishlisted(product.id)
   const [added, setAdded] = useState(false)
 
@@ -19,6 +20,15 @@ export default function ProductCard({ product }) {
     showToast(`${name} added to cart`)
     setAdded(true)
     setTimeout(() => setAdded(false), 1200)
+  }
+
+  const handleBuyNow = () => {
+    navigate('/checkout', { state: { buyNow: { id: product.id, qty: 1 } } })
+  }
+
+  const handleWishlist = () => {
+    toggleWishlist(product.id)
+    showToast(wished ? 'Removed from wishlist' : 'Saved to wishlist')
   }
 
   return (
@@ -33,7 +43,7 @@ export default function ProductCard({ product }) {
       {/* Wishlist button */}
       <button
         type="button"
-        onClick={() => toggleWishlist(product.id)}
+        onClick={handleWishlist}
         aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
         className="absolute right-5 top-5 z-10 rounded-full bg-white/80 p-1 text-muted hover:text-navy"
       >
@@ -45,6 +55,8 @@ export default function ProductCard({ product }) {
         <img
           src={image || '/images/placeholder.jpg'}
           alt={name}
+          width="400"
+          height="400"
           loading="lazy"
           onError={(e) => {
             e.currentTarget.onerror = null
@@ -54,7 +66,7 @@ export default function ProductCard({ product }) {
         />
       </Link>
 
-      {/* Title (always reserves 2 lines so cards stay the same height) */}
+      {/* Title (reserves 2 lines so cards stay the same height) */}
       <h3 className="mt-3 line-clamp-2 min-h-[3rem] font-heading font-medium">
         <Link to={`/product/${product.id}`} className="hover:text-cyan">
           {name}
@@ -67,7 +79,7 @@ export default function ProductCard({ product }) {
         {rating} ({reviews})
       </div>
 
-      {/* Price + button pinned to the bottom */}
+      {/* Price + buttons pinned to the bottom */}
       <div className="mt-auto">
         <div className="mt-2 flex items-baseline gap-2">
           <span className="font-semibold">₱{price.toLocaleString()}</span>
@@ -78,14 +90,37 @@ export default function ProductCard({ product }) {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleAdd}
-          disabled={!inStock}
-          className="mt-3 w-full rounded-lg bg-cyan py-2 font-semibold text-navy hover:brightness-110 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500"
-        >
-          {!inStock ? 'Out of Stock' : added ? 'Added ✓' : 'Add to Cart'}
-        </button>
+        {inStock ? (
+          <div className="mt-3 flex gap-2">
+            {/* Add to Cart: always icon-only so it fits any card width */}
+            <button
+              type="button"
+              onClick={handleAdd}
+              aria-label="Add to cart"
+              title="Add to cart"
+              className="flex shrink-0 items-center justify-center rounded-lg border-2 border-cyan px-3 py-2 text-navy hover:bg-cyan/10"
+            >
+              {added ? <Check size={18} /> : <ShoppingCart size={18} />}
+            </button>
+
+            {/* Buy Now */}
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              className="min-w-0 flex-1 truncate rounded-lg bg-cyan px-3 py-2 text-sm font-semibold text-navy hover:brightness-110"
+            >
+              Buy Now
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="mt-3 w-full cursor-not-allowed rounded-lg bg-gray-300 py-2 text-sm font-semibold text-gray-500"
+          >
+            Out of Stock
+          </button>
+        )}
       </div>
     </div>
   )

@@ -18,6 +18,27 @@ export default function Cart() {
     setAllSelected,
   } = useStore()
 
+  const handleClear = () => {
+    if (window.confirm('Are you sure you want to remove all items from your cart?')) {
+      clearCart()
+    }
+  }
+
+  const handleRemove = (item) => {
+    if (window.confirm(`Are you sure you want to remove "${item.name}" from your cart?`)) {
+      removeFromCart(item.id)
+    }
+  }
+
+  // At quantity 1, minus means removing the product, so ask first
+  const handleMinus = (item) => {
+    if (item.qty === 1) {
+      handleRemove(item)
+    } else {
+      updateQty(item.id, -1)
+    }
+  }
+
   if (cart.length === 0) {
     return (
       <div className="rounded-2xl bg-white p-12 text-center">
@@ -44,7 +65,7 @@ export default function Cart() {
         </h1>
         <button
           type="button"
-          onClick={clearCart}
+          onClick={handleClear}
           className="text-sm font-medium text-muted underline hover:text-red-500"
         >
           Clear cart
@@ -107,7 +128,7 @@ export default function Cart() {
                 <div className="mt-2 flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => updateQty(item.id, -1)}
+                    onClick={() => handleMinus(item)}
                     aria-label="Decrease quantity"
                     className="rounded-full border border-navy/20 p-1 hover:bg-cool"
                   >
@@ -137,7 +158,7 @@ export default function Cart() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => removeFromCart(item.id)}
+                  onClick={() => handleRemove(item)}
                   aria-label="Remove item"
                   className="mt-2 text-muted hover:text-red-500"
                 >

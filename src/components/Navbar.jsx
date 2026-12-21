@@ -92,7 +92,7 @@ export default function Navbar() {
             <ShoppingCart />
             {cartCount > 0 && (
               <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-cyan text-xs font-bold text-navy">
-                {cartCount}
+                {cartCount > 99 ? '99+' : cartCount}
               </span>
             )}
           </Link>

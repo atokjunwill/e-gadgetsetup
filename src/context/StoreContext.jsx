@@ -185,6 +185,29 @@ export function StoreProvider({ children }) {
     }
   }
 
+  // Buy now: set this product's quantity, select ONLY it, then checkout
+  const buyNow = (product, qty = 1) => {
+    const max = product.stock ?? Infinity
+    const newQty = Math.min(qty, max)
+    if (newQty < 1) return
+
+    setCartRaw((prev) =>
+      prev.some((r) => r.id === product.id)
+        ? prev.map((r) => (r.id === product.id ? { ...r, qty: newQty } : r))
+        : [...prev, { id: product.id, qty: newQty }]
+    )
+    // Untick everything else, so checkout only has this product
+    setDeselected(cartRaw.map((r) => r.id).filter((id) => id !== product.id))
+
+    if (userId) {
+      run(
+        supabase
+          .from('cart_items')
+          .upsert({ user_id: userId, product_id: product.id, qty: newQty })
+      )
+    }
+  }
+
   // Change quantity by +1 / -1, capped at stock, removed when it reaches 0
   const updateQty = (id, delta) => {
     const row = cartRaw.find((r) => r.id === id)
@@ -252,8 +275,9 @@ export function StoreProvider({ children }) {
   }
 
   const isWishlisted = (id) => wishlist.includes(id)
-  const cartCount = cart.reduce((sum, item) => sum + item.qty, 0)
+  const cartCount = cart.length
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0)
+  
 
   return (
     <StoreContext.Provider
