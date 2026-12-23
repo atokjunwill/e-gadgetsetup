@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { startPayment } from '../lib/payments'
 import { useStore } from '../context/StoreContext'
 import { useAuth } from '../context/AuthContext'
 import { useProducts } from '../context/ProductsContext'
@@ -8,28 +9,15 @@ import usePageTitle from '../hooks/usePageTitle'
 
 const paymentOptions = [
   { value: 'COD', label: 'Cash on Delivery' },
-  { value: 'GCash', label: 'GCash (demo only)' },
+  { value: 'Online', label: 'Pay online (GCash, cards, QR Ph)' },
 ]
 
 export default function Checkout() {
   usePageTitle('Checkout')
-  const { cart, selectedCart, removeItems, addOrder } = useStore()
+  const { cart, selectedCart, selectedTotal, removeItems, addOrder } = useStore()
   const { user, authLoading } = useAuth()
-  const { products, loading, refresh } = useProducts()
+  const { refresh } = useProducts()
   const navigate = useNavigate()
-  const location = useLocation()
-
-  // Set by the "Buy Now" button: this product is NOT in the cart
-  const buyNow = location.state?.buyNow ?? null
-  const buyNowProduct = buyNow ? products.find((p) => p.id === buyNow.id) : null
-  const buyNowItem =
-    buyNowProduct && buyNowProduct.stock > 0
-      ? { ...buyNowProduct, qty: Math.min(buyNow.qty, buyNowProduct.stock) }
-      : null
-
-  // What is being ordered right now
-  const items = buyNowItem ? [buyNowItem] : selectedCart
-  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0)
 
   const [form, setForm] = useState({
     name: '',
@@ -40,6 +28,7 @@ export default function Checkout() {
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [redirecting, setRedirecting] = useState(false)
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -68,16 +57,16 @@ export default function Checkout() {
     setErrors(found)
     if (Object.keys(found).length > 0) return
 
-    const orderedIds = items.map((item) => item.id)
+    const orderedIds = selectedCart.map((item) => item.id)
 
     setBusy(true)
     const { data, error } = await supabase.rpc('place_order', {
       p_customer: form,
-      p_items: items.map(({ id, qty }) => ({ id, qty })),
+      p_items: selectedCart.map(({ id, qty }) => ({ id, qty })),
     })
-    setBusy(false)
 
     if (error) {
+      setBusy(false)
       setSubmitError(error.message)
       refresh() // show the latest stock
       return
@@ -93,17 +82,48 @@ export default function Checkout() {
     }
 
     addOrder(order)
-    navigate('/order-success', { state: { order }, replace: true })
-    // Buy Now never touched the cart, so only remove items that came from it
-    if (!buyNowItem) removeItems(orderedIds)
     refresh() // stock has gone down
+
+    if (form.payment === 'Online') {
+      // Show a message instead of the "no items selected" page while we wait
+      setRedirecting(true)
+      // The order exists now, so the ordered items leave the cart
+      removeItems(orderedIds)
+
+      const result = await startPayment(data.id)
+      if (result.url) {
+        window.location.assign(result.url)
+        return
+      }
+
+      setBusy(false)
+      navigate('/orders', {
+        state: {
+          notice: `Order ${data.number} was saved, but the payment could not start. ${result.error} You can try again with "Pay now".`,
+        },
+      })
+      return
+    }
+
+    removeItems(orderedIds) // only the items that were ordered leave the cart
+    setBusy(false)
+    navigate('/order-success', { state: { order } })
   }
 
-  if (authLoading || loading) {
+  if (redirecting) {
+    return (
+      <div className="rounded-2xl bg-white p-12 text-center">
+        <h1 className="font-heading text-2xl font-bold">Taking you to payment...</h1>
+        <p className="mt-2 text-muted">Please do not close this page.</p>
+      </div>
+    )
+  }
+
+  if (authLoading) {
     return <p className="text-muted">Loading...</p>
   }
 
-  if (!buyNowItem && cart.length === 0) {
+  if (cart.length === 0) {
     return (
       <div className="rounded-2xl bg-white p-12 text-center">
         <h1 className="font-heading text-2xl font-bold">Nothing to check out</h1>
@@ -118,7 +138,7 @@ export default function Checkout() {
     )
   }
 
-  if (items.length === 0) {
+  if (selectedCart.length === 0) {
     return (
       <div className="rounded-2xl bg-white p-12 text-center">
         <h1 className="font-heading text-2xl font-bold">No items selected</h1>
@@ -140,9 +160,7 @@ export default function Checkout() {
       <div className="rounded-2xl bg-white p-12 text-center">
         <h1 className="font-heading text-2xl font-bold">Log in to check out</h1>
         <p className="mt-2 text-muted">
-          {buyNowItem
-            ? 'After you log in, press Buy Now again to continue.'
-            : 'Your cart is saved and will be waiting for you after you log in.'}
+          Your cart is saved and will be waiting for you after you log in.
         </p>
         <Link
           to="/login"
@@ -227,6 +245,12 @@ export default function Checkout() {
                 </label>
               ))}
             </div>
+            {form.payment === 'Online' && (
+              <p className="mt-2 text-xs text-muted">
+                You will be taken to a secure PayMongo page to pay. This is a test
+                store, so use PayMongo's test payment details only.
+              </p>
+            )}
           </fieldset>
 
           {submitError && (
@@ -240,20 +264,19 @@ export default function Checkout() {
             disabled={busy}
             className="w-full rounded-lg bg-cyan py-3 font-semibold text-navy hover:brightness-110 disabled:opacity-60"
           >
-            {busy ? 'Placing order...' : `Place Order · ₱${total.toLocaleString()}`}
+            {busy
+              ? 'Placing order...'
+              : form.payment === 'Online'
+                ? `Place Order & Pay · ₱${selectedTotal.toLocaleString()}`
+                : `Place Order · ₱${selectedTotal.toLocaleString()}`}
           </button>
         </form>
 
-        {/* Summary */}
+        {/* Summary (selected items only) */}
         <aside className="h-fit rounded-xl bg-white p-6 shadow-sm">
           <h2 className="font-heading text-xl font-bold">Your order</h2>
-          {buyNowItem && (
-            <p className="mt-1 text-xs text-muted">
-              Buy Now: this item is not added to your cart.
-            </p>
-          )}
           <ul className="mt-4 space-y-2 text-sm">
-            {items.map((item) => (
+            {selectedCart.map((item) => (
               <li key={item.id} className="flex justify-between gap-2">
                 <span className="text-muted">{item.name} × {item.qty}</span>
                 <span>₱{(item.price * item.qty).toLocaleString()}</span>
@@ -262,13 +285,13 @@ export default function Checkout() {
           </ul>
           <div className="mt-4 flex justify-between border-t border-navy/10 pt-4 text-lg font-semibold">
             <span>Total</span>
-            <span>₱{total.toLocaleString()}</span>
+            <span>₱{selectedTotal.toLocaleString()}</span>
           </div>
           <Link
-            to={buyNowItem ? `/product/${buyNowItem.id}` : '/cart'}
+            to="/cart"
             className="mt-4 block text-center text-sm text-muted underline hover:text-navy"
           >
-            {buyNowItem ? 'Back to product' : 'Edit selection'}
+            Edit selection
           </Link>
         </aside>
       </div>

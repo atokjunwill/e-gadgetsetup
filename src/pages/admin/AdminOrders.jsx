@@ -15,7 +15,7 @@ export default function AdminOrders() {
 
     supabase
       .from('orders')
-      .select('id, number, customer, items, total, status, created_at')
+      .select('id, number, customer, items, total, status, payment_status, created_at')
       .order('created_at', { ascending: false })
       .then(({ data, error: err }) => {
         if (!active) return
@@ -81,7 +81,7 @@ export default function AdminOrders() {
                 <p><span className="font-semibold">Name:</span> {o.customer.name}</p>
                 <p><span className="font-semibold">Phone:</span> {o.customer.phone}</p>
                 <p><span className="font-semibold">Address:</span> {o.customer.address}</p>
-                <p><span className="font-semibold">Payment:</span> {o.customer.payment}</p>
+                <p><span className="font-semibold">Payment:</span> {o.customer.payment} {o.customer.payment === 'Online' && ` · ${o.payment_status}`}</p>
               </div>
 
               <ul className="mt-3 space-y-1 text-sm">
