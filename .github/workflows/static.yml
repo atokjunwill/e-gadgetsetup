@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 name: Deploy Vite site to Pages
-=======
-name: Deploy Vite app to GitHub Pages
->>>>>>> 3fd2a6a5192f57368857ede4bffd01d503095105
 
 on:
   push:
@@ -14,34 +10,23 @@ permissions:
   pages: write
   id-token: write
 
-<<<<<<< HEAD
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
-=======
->>>>>>> 3fd2a6a5192f57368857ede4bffd01d503095105
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-<<<<<<< HEAD
       - name: Setup Node
-=======
-      - name: Set up Node
->>>>>>> 3fd2a6a5192f57368857ede4bffd01d503095105
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: 'npm'
       - name: Install dependencies
-<<<<<<< HEAD
         run: npm ci
-=======
-        run: npm install
->>>>>>> 3fd2a6a5192f57368857ede4bffd01d503095105
       - name: Build
         run: npm run build
       - name: Upload artifact
