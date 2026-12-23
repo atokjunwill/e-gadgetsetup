@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Heart, Star, ShoppingCart, Check } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
 import { useToast } from '../context/ToastContext'
+import { assetUrl } from '../lib/assetUrl'
 
 export default function ProductCard({ product }) {
   const { name, price, oldPrice, rating, reviews, image, stock } = product
@@ -50,21 +51,22 @@ export default function ProductCard({ product }) {
         <Heart size={20} className={wished ? 'fill-red-500 text-red-500' : ''} />
       </button>
 
-      {/* Image */}
-      <Link to={`/product/${product.id}`}>
-        <img
-          src={image || '/images/placeholder.jpg'}
-          alt={name}
-          width="400"
-          height="400"
-          loading="lazy"
-          onError={(e) => {
-            e.currentTarget.onerror = null
-            e.currentTarget.src = '/images/placeholder.jpg'
-          }}
-          className="aspect-square w-full rounded-lg bg-cool object-cover"
-        />
-      </Link>
+     {/* Image */}
+    <Link to={`/product/${product.id}`}>
+      <img
+        src={assetUrl(image || '/images/placeholder.jpg')}
+        alt={name}
+        width="400"
+        height="400"
+        loading="lazy"
+        onError={(e) => {
+          if (e.currentTarget.dataset.fallback) return
+          e.currentTarget.dataset.fallback = 'true'
+          e.currentTarget.src = assetUrl('/images/placeholder.jpg')
+        }}
+        className="aspect-square w-full rounded-lg bg-cool object-cover"
+      />
+    </Link>
 
       {/* Title (reserves 2 lines so cards stay the same height) */}
       <h3 className="mt-3 line-clamp-2 min-h-[3rem] font-heading font-medium">
