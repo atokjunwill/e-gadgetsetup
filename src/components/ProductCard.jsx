@@ -54,7 +54,7 @@ export default function ProductCard({ product }) {
      {/* Image */}
     <Link to={`/product/${product.id}`}>
       <img
-        src={assetUrl(image || '/images/placeholder.jpg')}
+        src={assetUrl(image || '')}
         alt={name}
         width="400"
         height="400"
@@ -62,7 +62,7 @@ export default function ProductCard({ product }) {
         onError={(e) => {
           if (e.currentTarget.dataset.fallback) return
           e.currentTarget.dataset.fallback = 'true'
-          e.currentTarget.src = assetUrl('/images/placeholder.jpg')
+          e.currentTarget.src = assetUrl('')
         }}
         className="aspect-square w-full rounded-lg bg-cool object-cover"
       />

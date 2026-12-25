@@ -105,11 +105,11 @@ export default function Cart() {
               />
 
               <img
-                src={item.image || '/images/placeholder.jpg'}
+                src={item.image || '/images/placeholder.svg'}
                 alt={item.name}
                 onError={(e) => {
                   e.currentTarget.onerror = null
-                  e.currentTarget.src = '/images/placeholder.jpg'
+                  e.currentTarget.src = '/images/placeholder.svg'
                 }}
                 className="h-20 w-20 shrink-0 rounded-lg bg-cool object-cover"
               />

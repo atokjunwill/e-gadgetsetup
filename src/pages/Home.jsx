@@ -8,6 +8,7 @@ import ProductCard from '../components/ProductCard'
 import ProductSkeleton from '../components/ProductSkeleton'
 import { useProducts } from '../context/ProductsContext'
 import usePageTitle from '../hooks/usePageTitle'
+import RecentlyViewed from '../components/RecentlyViewed'
 
 export default function Home() {
   usePageTitle('')
@@ -24,18 +25,6 @@ export default function Home() {
   const [minPrice, setMinPrice] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [inStockOnly, setInStockOnly] = useState(false)
-
-  // Recently viewed ids, read once when the page loads
-  const [recentIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('recent')) ?? []
-    } catch {
-      return []
-    }
-  })
-  const recent = recentIds
-    .map((id) => products.find((p) => p.id === id))
-    .filter(Boolean)
 
   const setSelectedCategory = (name) => {
     setSearchParams(name ? { category: name } : {})
@@ -195,9 +184,7 @@ export default function Home() {
         <>
           <ProductRow id="deals" title="Today's Best" accent="Deals" products={deals} />
           <ProductRow title="New" accent="Arrivals" products={newArrivals} />
-          {recent.length > 0 && (
-            <ProductRow title="Recently" accent="Viewed" products={recent} />
-          )}
+          <RecentlyViewed />
         </>
       )}
     </>

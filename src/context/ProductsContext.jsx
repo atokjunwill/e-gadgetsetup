@@ -3,6 +3,14 @@ import { supabase } from '../lib/supabaseClient'
 
 const ProductsContext = createContext(null)
 
+// Turns "images/x.png", "public/images/x.png" or "src/public/images/x.png"
+// into "/images/x.png". Full web links (https://...) are left alone.
+const fixPath = (path) => {
+  if (!path) return ''
+  if (/^https?:\/\//.test(path)) return path
+  return '/' + path.replace(/^\/?(src\/)?(public\/)?/, '')
+}
+
 // Database names (snake_case) -> the names the app already uses
 const toProduct = (r) => ({
   id: r.id,
@@ -16,8 +24,8 @@ const toProduct = (r) => ({
   stock: r.stock,
   isNew: r.is_new,
   description: r.description,
-  image: r.image,
-  images: r.images?.length ? r.images : undefined,
+  image: fixPath(r.image),
+  images: r.images?.length ? r.images.map(fixPath) : undefined,
 })
 
 async function fetchProducts() {
@@ -56,7 +64,7 @@ export function ProductsProvider({ children }) {
     }
   }, [])
 
-  // Reload the list (after an order or an admin edit)
+  // Reload the list (after an order, a cancellation, or an admin edit)
   const refresh = async () => {
     const result = await fetchProducts()
     if (!result.error) setProducts(result.products)

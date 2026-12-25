@@ -7,6 +7,8 @@ import { useToast } from '../context/ToastContext'
 import ProductCard from '../components/ProductCard'
 import Reviews from '../components/Reviews'
 import usePageTitle from '../hooks/usePageTitle'
+import { useAuth } from '../context/AuthContext'
+import { recentKey } from '../lib/recent'
 
 // The key resets qty, "Added" and the gallery when you open another product
 export default function ProductDetail() {
@@ -21,22 +23,25 @@ function ProductDetailContent({ id }) {
 
   const { addToCart, toggleWishlist, isWishlisted } = useStore()
   const { showToast } = useToast()
+  const { user, authLoading } = useAuth()
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
   const [activeImg, setActiveImg] = useState(0)
   const gallery = product?.images ?? [product?.image]
+  
 
-  // Save to "recently viewed"
+ // Save to this account's "recently viewed" list
   useEffect(() => {
-    if (!product) return
+    if (!product || authLoading) return
+    const key = recentKey(user?.id)
     try {
-      const saved = JSON.parse(localStorage.getItem('recent')) ?? []
+      const saved = JSON.parse(localStorage.getItem(key)) ?? []
       const next = [product.id, ...saved.filter((x) => x !== product.id)].slice(0, 8)
-      localStorage.setItem('recent', JSON.stringify(next))
+      localStorage.setItem(key, JSON.stringify(next))
     } catch {
       // storage unavailable, ignore
     }
-  }, [product])
+}, [product, user?.id, authLoading])
 
   // Wait for the database before deciding the product is missing
   if (loading) {
@@ -91,7 +96,7 @@ function ProductDetailContent({ id }) {
             alt={name}
             onError={(e) => {
               e.currentTarget.onerror = null
-              e.currentTarget.src = '/images/placeholder.jpg'
+              e.currentTarget.src = '/images/placeholder.svg'
             }}
             className="aspect-square w-full rounded-xl bg-cool object-cover"
           />
@@ -113,7 +118,7 @@ function ProductDetailContent({ id }) {
                     alt=""
                     onError={(e) => {
                       e.currentTarget.onerror = null
-                      e.currentTarget.src = '/images/placeholder.jpg'
+                      e.currentTarget.src = '/images/placeholder.svg'
                     }}
                     className="h-full w-full object-cover"
                   />

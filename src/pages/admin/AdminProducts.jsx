@@ -75,11 +75,11 @@ function AdminRow({ product, onChanged }) {
       <td className="p-3">
         <div className="flex items-center gap-3">
           <img
-            src={product.image || '/images/placeholder.jpg'}
+            src={product.image || '/images/placeholder.svg'}
             alt=""
             onError={(e) => {
               e.currentTarget.onerror = null
-              e.currentTarget.src = '/images/placeholder.jpg'
+              e.currentTarget.src = '/images/placeholder.svg'
             }}
             className="h-10 w-10 rounded object-cover"
           />
