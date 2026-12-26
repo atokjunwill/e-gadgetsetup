@@ -10,7 +10,7 @@ import { ToastProvider } from './context/ToastContext'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
+    <BrowserRouter basename="/e-gadgetsetup">
       <ProductsProvider>
         <AuthProvider>
           <StoreProvider>
